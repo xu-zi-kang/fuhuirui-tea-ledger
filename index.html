@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#183b32" />
   <title>福慧瑞茶 · 茶铺账本</title>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js" integrity="sha384-poKfwTwdwtKSNytBl3naRZbL6oWsW0sXebHBBcIdv25HCh9elYfWO0B7QjfL8yZq" crossorigin="anonymous"></script>
   <style>
     :root { --navy:#0b1f37; --ink:#172033; --muted:#667085; --line:#e8edf3; --paper:#fff; --bg:#f5f7fa; --blue:#2769e8; --blue-soft:#eef4ff; --green:#11845b; --orange:#c96d08; --red:#c63845; --shadow:0 12px 32px rgba(16,24,40,.08); }
     * { box-sizing:border-box; } body { margin:0; color:var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background:var(--bg); }
@@ -42,9 +43,10 @@
     .banner-copy { position:relative; z-index:1; }.banner-kicker { font-size:11px; letter-spacing:3px; color:#d0ddc9; }.banner-title { font-family:"Songti SC",serif; font-size:26px; letter-spacing:3px; margin:10px 0 7px; font-weight:600; }.banner-desc { font-size:13px; color:#d9e6d8; }.banner-seal { position:absolute; z-index:1; top:29px; right:38px; width:39px; height:45px; display:grid; place-items:center; line-height:1.1; padding:4px; border:1px solid rgba(250,236,208,.8); color:#fff1d6; font-family:serif; letter-spacing:2px; writing-mode:vertical-rl; font-size:15px; }
     .stock-warning { color:#bb3942; font-weight:700; } .stock-table { min-width:760px; } .stock-section { margin-top:20px; } .stock-note { font-size:13px; color:#596f63; line-height:1.7; }
     @media(max-width:1050px){.metrics{grid-template-columns:repeat(2,1fr)}.content-grid{grid-template-columns:1fr}.app{grid-template-columns:215px 1fr}} @media(max-width:720px){.app{display:block}.sidebar{padding:14px 16px;gap:12px}.brand small,.side-note{display:none}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px 10px}.sidebar{position:sticky;top:0;z-index:5}.brand{font-size:18px}.topbar{margin-top:8px}.today{display:none}main{padding:23px 16px 40px}.metrics{grid-template-columns:1fr 1fr;gap:10px}.metric{padding:14px}.metric-value{font-size:20px}.form-grid{grid-template-columns:1fr}.search{min-width:100%}.toolbar{align-items:stretch}.filters{width:100%}.tea-banner{min-height:132px;padding:22px}.banner-title{font-size:21px}.banner-seal{right:22px;top:24px}}
-  </style>
+  .auth-pending .app{display:none}.login-shell{display:none;min-height:100vh;place-items:center;padding:24px;background:radial-gradient(circle at 80% 20%,#91af98 0,transparent 28%),linear-gradient(135deg,#193e32,#52755c)}.auth-pending .login-shell{display:grid}.login-card{width:min(100%,420px);background:#fff;border-radius:18px;padding:34px;box-shadow:0 24px 70px #10291d55}.login-logo{font-family:serif;font-size:26px;letter-spacing:3px;color:#244b3b;font-weight:700}.login-card h1{margin:24px 0 8px;font-size:23px}.login-card .field{margin-top:17px}.login-card .input{font-size:16px;min-height:46px}.login-card button{width:100%;min-height:46px;margin-top:23px}.login-note{font-size:13px;color:#708077;line-height:1.6}.login-error{color:#b42318;font-size:13px;min-height:20px;margin-top:10px}.cloud-busy{position:fixed;inset:0;background:#0b231ba8;place-items:center;z-index:30;color:white;font-weight:700}.cloud-controls{padding:12px 10px;color:#c1d3c4;font-size:13px}.cloud-controls button{margin-top:8px;color:white;background:transparent;border:1px solid #ffffff55;border-radius:7px;padding:7px 10px}.cloud-migration{display:none;background:#edf7ee;padding:14px;border-radius:9px;margin-bottom:16px;color:#315442}.cloud-migration p{font-size:13px;line-height:1.6}.cloud-migration button{margin-top:4px}</style>
 </head>
-<body>
+<body class="auth-pending">
+<div class="login-shell"><div class="login-card"><div class="login-logo">❧ 福慧瑞茶</div><p class="login-note">茶铺经营管理 · 用心记录每一笔生意</p><h1>欢迎回来</h1><p class="login-note">请输入分配给你的账号和密码。</p><form id="loginForm"><div class="field"><label for="loginUser">账号</label><input class="input" id="loginUser" autocomplete="username" required placeholder="请输入账号"></div><div class="field"><label for="loginPassword">密码</label><input class="input" id="loginPassword" type="password" autocomplete="current-password" required placeholder="请输入密码"></div><div class="login-error" id="cloudMessage" role="status"></div><button class="btn primary" type="submit">登录账本</button></form></div></div><div class="cloud-busy" id="cloudBusy" style="display:none">正在安全同步账本，请稍候…</div>
   <div class="app">
     <aside class="sidebar">
       <div class="brand"><span class="brand-mark">茶</span><span>福慧瑞茶<small>TEA HOUSE LEDGER</small></span></div>
@@ -54,13 +56,13 @@
         <button data-view="inventory">▣&nbsp; 库存管理</button>
         <button data-view="records">▤&nbsp; 销售记录</button>
         <button data-view="entry">＋&nbsp; 新增记录</button>
-        <button data-view="import">⇧&nbsp; 导入数据</button>
+        <button data-view="import">⇧&nbsp; 导入数据</button><button data-view="accounts" id="accountNav" style="display:none">♙&nbsp; 账号管理</button>
       </nav>
-      <div class="side-note"><b>数据保存在此浏览器</b><br>请定期导出完整备份，在其他设备可通过库存管理恢复。</div>
+      <div class="side-note"><b>云端账本</b><br>登录后同步授权账号共享的数据，建议定期导出完整备份。</div><div class="cloud-controls"><span id="userLabel"></span><br><button type="button" id="logoutButton">退出登录</button></div>
     </aside>
     <main>
       <header class="topbar"><div><h1 id="pageTitle">茶铺经营概览</h1><p class="sub" id="pageSub">一眼了解客户消费与茶品销售表现</p></div><div class="today" id="today"></div></header>
-      <section id="dashboard" class="view active">
+      <section id="dashboard" class="view active"><div class="cloud-migration" id="migrationNotice"><b>发现此浏览器之前的账本</b><p>当前云端账本为空。可以把此浏览器的产品、销售和库存流水复制到云端，原数据保留。</p><button class="btn" id="migrateLocal">迁移浏览器数据到云端</button></div>
         <div class="tea-banner"><div class="banner-copy"><div class="banner-kicker">FU HUI RUI TEA · 茶铺经营</div><div class="banner-title">一盏好茶，一本好账</div><div class="banner-desc">把每一份茶香与用心经营，慢慢记录下来。</div></div><div class="banner-seal" aria-hidden="true">福慧瑞茶</div></div>
         <div class="metrics">
           <article class="metric"><div class="metric-label"><span>累计销售额</span><span>◎</span></div><div class="metric-value" id="totalSales">¥0.00</div><div class="metric-detail" id="recordCount">0 笔销售记录</div></article>
@@ -73,7 +75,7 @@
           <article class="card"><div class="card-head"><h2>产品销售率</h2><span class="hint">按销售额占比</span></div><div class="rank-list" id="productRanking"></div></article>
         </div>
       </section>
-      <section id="records" class="view">
+      <section id="accounts" class="view"><div class="content-grid"><article class="card"><div class="card-head"><h2>新增员工账号</h2></div><p class="stock-note">新账号可以操作共享账本，但不能新增账号。请把密码安全地交给对应员工。</p><form id="accountForm"><div class="field"><label for="newUsername">账号名称</label><input class="input" id="newUsername" required autocomplete="off" placeholder="英文、数字、下划线或短横线"></div><div class="field" style="margin-top:14px"><label for="newPassword">初始密码</label><input class="input" id="newPassword" type="password" required autocomplete="new-password" minlength="8" placeholder="至少 8 位"></div><div class="login-error" id="accountMessage" role="status"></div><div class="form-actions"><button class="btn primary" type="submit">创建账号</button></div></form></article><article class="card"><div class="card-head"><h2>修改我的密码</h2></div><p class="stock-note">请使用不与其他网站重复的密码。</p><form id="changePasswordForm"><div class="field"><label for="changePassword">新密码</label><input class="input" id="changePassword" type="password" required autocomplete="new-password" minlength="8" placeholder="至少 8 位"></div><div class="login-error" id="passwordMessage" role="status"></div><div class="form-actions"><button class="btn primary" type="submit">修改密码</button></div></form></article></div></section><section id="records" class="view">
         <div class="toolbar"><div class="filters"><input class="input search" id="search" placeholder="搜索客户、产品或规格" /><select class="input" id="customerFilter"><option value="">全部客户</option></select><select class="input" id="productFilter"><option value="">全部产品</option></select></div><div class="actions"><button class="btn" id="exportCsv">导出 CSV</button><button class="btn" id="exportBackup">完整备份</button><button class="btn primary" data-view="entry">＋ 新增记录</button></div></div>
         <article class="card table-card"><div class="table-scroll"><table><thead><tr><th>日期</th><th>客户</th><th>产品</th><th>规格</th><th>数量</th><th>售价</th><th>合计</th><th>成本</th><th>利润</th><th>备注</th><th>操作</th></tr></thead><tbody id="recordsBody"></tbody></table></div><div class="pagination" id="tableFoot">暂无记录</div></article>
       </section>
@@ -112,7 +114,7 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
     const save = () => persist();
     const toast = m => { const el=$('#toast');el.textContent=m;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),2200); };
-    const currentTitle={dashboard:['茶铺经营概览','一眼了解客户消费与茶品销售表现'],products:['产品库','管理茶品资料，查看每一款产品的销售情况'],inventory:['库存管理','登记入库和调整，按流水查看实时库存'],records:['销售记录','管理每一笔订单，随时筛选和导出'],entry:['新增记录','录入一笔销售，系统会自动计算利润'],import:['导入数据','从现有表格批量迁移销售记录']};
+    const currentTitle={dashboard:['茶铺经营概览','一眼了解客户消费与茶品销售表现'],products:['产品库','管理茶品资料，查看每一款产品的销售情况'],inventory:['库存管理','登记入库和调整，按流水查看实时库存'],accounts:['账号管理','为员工创建账号或修改密码'],records:['销售记录','管理每一笔订单，随时筛选和导出'],entry:['新增记录','录入一笔销售，系统会自动计算利润'],import:['导入数据','从现有表格批量迁移销售记录']};
     function setView(v){ $$('.view').forEach(x=>x.classList.toggle('active',x.id===v));$$('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));$('#pageTitle').textContent=currentTitle[v][0];$('#pageSub').textContent=currentTitle[v][1]; if(v==='dashboard')renderDashboard();if(v==='products')renderProducts();if(v==='inventory')renderStock();if(v==='records')renderRecords();if(v==='entry'){updateProductOptions();if(!$('#editId').value) resetForm();} window.scrollTo({top:0,behavior:'smooth'}); }
     $$('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
     const totals = () => records.reduce((a,r)=>{a.sales+=r.total;a.cost+=r.totalCost;a.profit+=r.profit;a.qty+=r.quantity;return a},{sales:0,cost:0,profit:0,qty:0});
@@ -160,7 +162,7 @@ try { const s=JSON.parse(localStorage.getItem(STATE_KEY)||'null'); if(s){records
 const day=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 const fixed=n=>Math.round((Number(n)||0)*100)/100;
 const stockFor=id=>fixed(stockMoves.filter(m=>m.productId===id).reduce((n,m)=>n+Number(m.quantity),0));
-const persist=()=>localStorage.setItem(STATE_KEY,JSON.stringify({version:1,records,products,stockMoves}));
+const persist=()=>persistCloud();
 const move=(p,type,qty,date,note,amount=null,saleId='',batch='',unitPrice=null)=>({id:crypto.randomUUID(),date,productId:p.id,product:p.name,type,quantity:fixed(qty),amount,note,saleId,batch,unitPrice,createdAt:new Date().toISOString()});
 const safeStock=p=>{const end=day();const start=new Date();start.setDate(start.getDate()-29);const from=`${start.getFullYear()}-${String(start.getMonth()+1).padStart(2,'0')}-${String(start.getDate()).padStart(2,'0')}`;const sold=records.filter(r=>r.date>=from&&r.date<=end&&(r.productId===p.id||(!r.productId&&r.product===p.name))).reduce((s,r)=>s+Number(r.quantity||0),0);return fixed(sold*14/30);};
 const nfmt=n=>String(fixed(n));
@@ -187,8 +189,46 @@ importFile=function(file){if(!file)return;const reader=new FileReader();reader.o
 $('#loadDemo').style.display='none';
 $('#import .dropzone p').textContent='导入销售会自动出库；请先建立同名产品并入库。库存不足时整批不导入。';
 $('#restoreBackup').onclick=()=>$('#backupFile').click();
-$('#backupFile').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!Array.isArray(data.records)||!Array.isArray(data.products)||!Array.isArray(data.stockMoves))throw new Error('请选择包含产品、销售和库存流水的新版本完整备份。');modal('恢复完整备份？','这会替换当前浏览器中的产品、销售记录和库存流水。建议先导出当前完整备份。',()=>{const previous={records,products,stockMoves};try{records=data.records;products=data.products;stockMoves=data.stockMoves;persist();renderStock();renderDashboard();toast('备份已恢复');}catch(err){({records,products,stockMoves}=previous);alert('恢复失败，原数据未改变。');}});}catch(err){alert('无法恢复：'+err.message);}finally{e.target.value='';}};reader.readAsText(file,'utf-8');});
+$('#backupFile').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!Array.isArray(data.records)||!Array.isArray(data.products)||!Array.isArray(data.stockMoves))throw new Error('请选择包含产品、销售和库存流水的新版本完整备份。');modal('恢复完整备份？','将备份中的产品、销售记录和库存流水导入空的云端账本。请确认备份来自可信来源。',()=>{const previous={records,products,stockMoves};try{records=data.records;products=data.products;stockMoves=data.stockMoves;persist();renderStock();renderDashboard();toast('备份已恢复');}catch(err){({records,products,stockMoves}=previous);alert('恢复失败，原数据未改变。');}});}catch(err){alert('无法恢复：'+err.message);}finally{e.target.value='';}};reader.readAsText(file,'utf-8');});
 $('#inDate').value=day();$('#adjustDate').value=day();
+
+// Cloud mode: Supabase Auth and a transaction-protected shared inventory ledger.
+const CLOUD_URL='https://kwozkoypicsikiagzroa.supabase.co';
+const CLOUD_KEY='sb_publishable_IVNyhmA3FdxWaccJ-qWK0w_jLPACU3t';
+const cloud=window.supabase?.createClient(CLOUD_URL,CLOUD_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+let cloudRevision=null,cloudRole=null,cloudBusy=false,cloudSnapshot=null;
+let localSnapshot={records:structuredClone(records),products:structuredClone(products),stockMoves:structuredClone(stockMoves)};
+const clone=x=>JSON.parse(JSON.stringify(x));
+const currentState=()=>({records,products,stockMoves});
+const cloudStatus=t=>{$('#cloudMessage').textContent=t;};
+function lockCloud(locked){cloudBusy=locked;$('#cloudBusy').style.display=locked?'grid':'none';}
+function installState(data){records=clone(data.records||[]);products=clone(data.products||[]);stockMoves=clone(data.stockMoves||[]);cloudSnapshot=clone(currentState());}
+function redrawCloud(){const v=$('.view.active')?.id||'dashboard';if(v==='dashboard')renderDashboard();if(v==='products')renderProducts();if(v==='inventory')renderStock();if(v==='records')renderRecords();updateProductOptions();}
+async function loadCloud(){const {data,error}=await cloud.rpc('tea_get_ledger');if(error)throw error;cloudRevision=data.revision;installState(data.state);redrawCloud();}
+function persistCloud(){
+ if(!cloud||cloudBusy||cloudRevision===null)throw new Error('云端未就绪，请重试。');
+ const candidate=clone(currentState()),revision=cloudRevision;lockCloud(true);
+ cloud.rpc('tea_put_ledger',{expected_revision:revision,new_state:candidate}).then(async ({data,error})=>{
+  if(error)throw error;cloudRevision=data.revision;installState(data.state);redrawCloud();lockCloud(false);toast('已保存到云端');
+ }).catch(async()=>{try{await loadCloud();}catch{if(cloudSnapshot)installState(cloudSnapshot);redrawCloud();}lockCloud(false);alert('云端保存失败，可能是网络断开或其他设备已更新。页面已恢复到最近一次成功保存的账本；请检查后重试。');});
+}
+window.addEventListener('beforeunload',e=>{if(cloudBusy){e.preventDefault();e.returnValue='';}});
+async function signIn(session){
+ if(!session){cloudRevision=null;cloudRole=null;document.body.classList.add('auth-pending');return;}
+ try{lockCloud(true);const role=await cloud.rpc('tea_my_role');if(role.error||!['admin','staff'].includes(role.data))throw Error('此账号尚未被授权访问账本。');cloudRole=role.data;await loadCloud();$('#accountNav').style.display='';$('#accountForm').closest('article').style.display=cloudRole==='admin'?'':'none';$('#userLabel').textContent=(session.user.email||'').split('@')[0]+' · '+(cloudRole==='admin'?'管理员':'员工');document.body.classList.remove('auth-pending');cloudStatus('');lockCloud(false);
+  const empty=records.length===0&&products.length===0&&stockMoves.length===0;
+  const hasLocal=localSnapshot.records.length||localSnapshot.products.length||localSnapshot.stockMoves.length;
+  $('#migrationNotice').style.display=empty&&hasLocal&&cloudRole==='admin'?'block':'none';
+ }catch(e){lockCloud(false);await cloud.auth.signOut();cloudStatus(e.message||'无法读取云端账本。');}
+}
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();if(!cloud){cloudStatus('登录组件加载失败，请检查网络后刷新。');return;}const username=$('#loginUser').value.trim().toLowerCase(),password=$('#loginPassword').value;if(!/^[a-z0-9][a-z0-9_-]{2,31}$/.test(username)){cloudStatus('请输入有效的账号名称。');return;}cloudStatus('正在登录…');const {data,error}=await cloud.auth.signInWithPassword({email:`${username}@accounts.fuhuirui.example`,password});if(error){cloudStatus('账号或密码不正确，请重试。');return;}$('#loginPassword').value='';await signIn(data.session);});
+$('#logoutButton').onclick=async()=>{await cloud.auth.signOut();records=[];products=[];stockMoves=[];cloudSnapshot=null;cloudRevision=null;cloudRole=null;document.body.classList.add('auth-pending');$('#loginPassword').value='';cloudStatus('已退出登录。');};
+$('#migrateLocal').onclick=()=>{if(cloudRevision!==0||records.length||products.length||stockMoves.length){alert('云端已有数据，为避免覆盖不能自动迁移。');return;}if(!confirm('将本浏览器已有的产品、销售和库存流水复制到空的云端账本？原浏览器数据会保留。'))return;records=clone(localSnapshot.records);products=clone(localSnapshot.products);stockMoves=clone(localSnapshot.stockMoves);try{persistCloud();$('#migrationNotice').style.display='none';}catch(e){alert(e.message);}};
+$('#accountForm').addEventListener('submit',async e=>{e.preventDefault();if(cloudRole!=='admin')return;const username=$('#newUsername').value.trim().toLowerCase(),password=$('#newPassword').value;const out=$('#accountMessage');if(!/^[a-z0-9][a-z0-9_-]{2,31}$/.test(username)||password.length<8){out.textContent='账号需 3–32 位英文、数字、下划线或短横线，密码至少 8 位。';return;}out.textContent='正在创建…';const {data,error}=await cloud.functions.invoke('tea-create-user',{body:{username,password}});if(error||data?.error){out.textContent=data?.error||'创建失败，请重试。';return;}e.target.reset();out.textContent='员工账号已创建。';});
+$('#changePasswordForm').addEventListener('submit',async e=>{e.preventDefault();const p=$('#changePassword').value;if(p.length<8){$('#passwordMessage').textContent='密码至少需要 8 位。';return;}const {error}=await cloud.auth.updateUser({password:p});if(error){$('#passwordMessage').textContent='修改失败，请重新登录后再试。';return;}e.target.reset();$('#passwordMessage').textContent='密码已更新。';});
+// Cloud inventory history is append-only. Do not allow an old backup to overwrite it.
+$('#restoreBackup').onclick=()=>{if(cloudRole!=='admin'||cloudRevision!==0||records.length||products.length||stockMoves.length){alert('只有管理员可以将备份导入空的云端账本；已有库存流水不能被覆盖。');return;}$('#backupFile').click();};
+if(!cloud)cloudStatus('登录组件加载失败，请检查网络后刷新。');else cloud.auth.getSession().then(({data})=>signIn(data.session));
 
     $('#today').textContent=new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'short'}).format(new Date());resetForm();renderDashboard();
   })();
